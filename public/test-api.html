@@ -1,0 +1,318 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz API Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        .section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button.delete {
+            background: #f44336;
+        }
+        button.delete:hover {
+            background: #da190b;
+        }
+        button.update {
+            background: #2196F3;
+        }
+        button.update:hover {
+            background: #0b7dda;
+        }
+        .response {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-top: 10px;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .success {
+            border-left: 4px solid #4CAF50;
+        }
+        .error {
+            border-left: 4px solid #f44336;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        textarea {
+            min-height: 80px;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        .inline {
+            display: inline-block;
+            width: 48%;
+            margin: 1%;
+        }
+    </style>
+</head>
+<body>
+    <h1>Quiz API Tester</h1>
+    <p>Test your Quiz API endpoints</p>
+
+    <!-- Health Check -->
+    <div class="section">
+        <h2>Health Check</h2>
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <div id="health-response" class="response" style="display:none;"></div>
+    </div>
+
+    <!-- Quiz Operations -->
+    <div class="section">
+        <h2>Quiz Operations</h2>
+
+        <h3>Create Quiz</h3>
+        <label>Name:</label>
+        <input type="text" id="quiz-name" value="Sample Quiz" />
+        <label>Description:</label>
+        <textarea id="quiz-description">This is a sample quiz</textarea>
+        <label>Active:</label>
+        <select id="quiz-active">
+            <option value="1">Yes</option>
+            <option value="0">No</option>
+        </select>
+        <br><br>
+        <button onclick="createQuiz()">Create Quiz</button>
+        <div id="create-quiz-response" class="response" style="display:none;"></div>
+
+        <h3>Get All Quizzes</h3>
+        <button onclick="getQuizzes()">Get All Quizzes</button>
+        <button onclick="getQuizzes(1)">Get Active Only</button>
+        <div id="get-quizzes-response" class="response" style="display:none;"></div>
+
+        <h3>Get Single Quiz</h3>
+        <input type="number" id="quiz-id" placeholder="Quiz ID" value="1" style="width:200px;"/>
+        <button onclick="getQuiz()">Get Quiz</button>
+        <button onclick="getQuizQuestions()">Get Quiz Questions</button>
+        <button class="update" onclick="toggleQuizStatus()">Toggle Status</button>
+        <button class="delete" onclick="deleteQuiz()">Delete Quiz</button>
+        <div id="single-quiz-response" class="response" style="display:none;"></div>
+    </div>
+
+    <!-- Question Operations -->
+    <div class="section">
+        <h2>Question Operations</h2>
+
+        <h3>Create Question</h3>
+        <label>Quiz ID:</label>
+        <input type="number" id="question-quiz-id" value="1" />
+        <label>Question Text:</label>
+        <textarea id="question-text">What is the capital of France?</textarea>
+        <div class="inline">
+            <label>Order Index:</label>
+            <input type="number" id="question-order" value="0" />
+        </div>
+        <div class="inline">
+            <label>Timer Duration (10-300):</label>
+            <input type="number" id="question-timer" value="30" min="10" max="300" />
+        </div>
+        <button onclick="createQuestion()">Create Question</button>
+        <div id="create-question-response" class="response" style="display:none;"></div>
+
+        <h3>Get Questions</h3>
+        <button onclick="getQuestions()">Get All Questions</button>
+        <div id="get-questions-response" class="response" style="display:none;"></div>
+
+        <h3>Get Single Question</h3>
+        <input type="number" id="single-question-id" placeholder="Question ID" value="1" style="width:200px;"/>
+        <button onclick="getQuestion()">Get Question</button>
+        <button class="delete" onclick="deleteQuestion()">Delete Question</button>
+        <div id="single-question-response" class="response" style="display:none;"></div>
+    </div>
+
+    <!-- Answer Operations -->
+    <div class="section">
+        <h2>Answer Operations</h2>
+
+        <h3>Bulk Create Answers (Recommended)</h3>
+        <label>Question ID:</label>
+        <input type="number" id="bulk-question-id" value="1" />
+        <label>Answers JSON:</label>
+        <textarea id="bulk-answers" style="min-height: 150px;">[
+  {"answer_text": "Paris", "option_letter": "A", "is_correct": 1},
+  {"answer_text": "London", "option_letter": "B", "is_correct": 0},
+  {"answer_text": "Berlin", "option_letter": "C", "is_correct": 0},
+  {"answer_text": "Madrid", "option_letter": "D", "is_correct": 0}
+]</textarea>
+        <button onclick="bulkCreateAnswers()">Bulk Create Answers</button>
+        <div id="bulk-answers-response" class="response" style="display:none;"></div>
+
+        <h3>Get Answers</h3>
+        <button onclick="getAnswers()">Get All Answers</button>
+        <div id="get-answers-response" class="response" style="display:none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        function showResponse(elementId, data, success = true) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = 'response ' + (success ? 'success' : 'error');
+            element.innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+        }
+
+        async function apiCall(method, endpoint, data = null) {
+            try {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+
+                const response = await fetch(API_BASE + endpoint, options);
+                const json = await response.json();
+                return { success: response.ok, data: json };
+            } catch (error) {
+                return { success: false, data: { error: error.message } };
+            }
+        }
+
+        // Health Check
+        async function testHealth() {
+            const result = await apiCall('GET', '/health');
+            showResponse('health-response', result.data, result.success);
+        }
+
+        // Quiz Operations
+        async function createQuiz() {
+            const data = {
+                name: document.getElementById('quiz-name').value,
+                description: document.getElementById('quiz-description').value,
+                is_active: parseInt(document.getElementById('quiz-active').value)
+            };
+            const result = await apiCall('POST', '/quizzes', data);
+            showResponse('create-quiz-response', result.data, result.success);
+        }
+
+        async function getQuizzes(activeOnly = null) {
+            const endpoint = activeOnly !== null ? `/quizzes?is_active=${activeOnly}` : '/quizzes';
+            const result = await apiCall('GET', endpoint);
+            showResponse('get-quizzes-response', result.data, result.success);
+        }
+
+        async function getQuiz() {
+            const id = document.getElementById('quiz-id').value;
+            const result = await apiCall('GET', `/quizzes/${id}`);
+            showResponse('single-quiz-response', result.data, result.success);
+        }
+
+        async function getQuizQuestions() {
+            const id = document.getElementById('quiz-id').value;
+            const result = await apiCall('GET', `/quizzes/${id}/questions`);
+            showResponse('single-quiz-response', result.data, result.success);
+        }
+
+        async function toggleQuizStatus() {
+            const id = document.getElementById('quiz-id').value;
+            const result = await apiCall('POST', `/quizzes/${id}/toggle`);
+            showResponse('single-quiz-response', result.data, result.success);
+        }
+
+        async function deleteQuiz() {
+            const id = document.getElementById('quiz-id').value;
+            if (!confirm('Are you sure you want to delete this quiz?')) return;
+            const result = await apiCall('DELETE', `/quizzes/${id}`);
+            showResponse('single-quiz-response', result.data, result.success);
+        }
+
+        // Question Operations
+        async function createQuestion() {
+            const data = {
+                quiz_id: parseInt(document.getElementById('question-quiz-id').value),
+                question_text: document.getElementById('question-text').value,
+                order_index: parseInt(document.getElementById('question-order').value),
+                timer_duration: parseInt(document.getElementById('question-timer').value)
+            };
+            const result = await apiCall('POST', '/questions', data);
+            showResponse('create-question-response', result.data, result.success);
+        }
+
+        async function getQuestions() {
+            const result = await apiCall('GET', '/questions');
+            showResponse('get-questions-response', result.data, result.success);
+        }
+
+        async function getQuestion() {
+            const id = document.getElementById('single-question-id').value;
+            const result = await apiCall('GET', `/questions/${id}`);
+            showResponse('single-question-response', result.data, result.success);
+        }
+
+        async function deleteQuestion() {
+            const id = document.getElementById('single-question-id').value;
+            if (!confirm('Are you sure you want to delete this question?')) return;
+            const result = await apiCall('DELETE', `/questions/${id}`);
+            showResponse('single-question-response', result.data, result.success);
+        }
+
+        // Answer Operations
+        async function bulkCreateAnswers() {
+            try {
+                const questionId = parseInt(document.getElementById('bulk-question-id').value);
+                const answers = JSON.parse(document.getElementById('bulk-answers').value);
+                const data = {
+                    question_id: questionId,
+                    answers: answers
+                };
+                const result = await apiCall('POST', '/answers/bulk', data);
+                showResponse('bulk-answers-response', result.data, result.success);
+            } catch (error) {
+                showResponse('bulk-answers-response', { error: 'Invalid JSON: ' + error.message }, false);
+            }
+        }
+
+        async function getAnswers() {
+            const result = await apiCall('GET', '/answers');
+            showResponse('get-answers-response', result.data, result.success);
+        }
+    </script>
+</body>
+</html>
+
