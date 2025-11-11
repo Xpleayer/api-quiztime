@@ -19,6 +19,35 @@ $routes = [
         ]);
     },
 
+    // Setup/Install route - Creates tables if they don't exist
+    'GET:setup' => function() {
+        require_once __DIR__ . '/helpers/database_helper.php';
+        $pdo = getDatabaseConnection();
+
+        try {
+            // Check current table status
+            $tableStatus = verifyTables($pdo);
+
+            // Create tables if needed
+            if (!$tableStatus['Quizzes'] || !$tableStatus['Questions'] || !$tableStatus['Answers']) {
+                createTables($pdo);
+                $tableStatus = verifyTables($pdo);
+            }
+
+            send_response([
+                'status' => 'ok',
+                'message' => 'Database setup complete',
+                'tables' => $tableStatus,
+                'note' => 'Tables created. Please run database/setup.sql manually to create triggers.'
+            ]);
+        } catch (Exception $e) {
+            send_response([
+                'status' => 'error',
+                'message' => 'Setup failed: ' . $e->getMessage()
+            ], 500);
+        }
+    },
+
     // Quiz routes
     'GET:quizzes' => 'getQuizzes',
     'GET:quizzes/{id}' => 'getQuiz',

@@ -3,9 +3,57 @@
  * Simplified API Router
  */
 
-// Enable CORS
-header('Access-Control-Allow-Origin: https://ntl-mobile.rouzbehsayadifar.com');
-header('Access-Control-Allow-Origin: https://ntl.rouzbehsayadifar.com');
+// Enable error logging
+error_reporting(E_ALL);
+ini_set('display_errors', '0'); // Don't display errors to output
+ini_set('log_errors', '1');
+ini_set('error_log', __DIR__ . '/../logs/api_errors.log');
+
+// Set up exception handler
+set_exception_handler(function($e) {
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+
+    error_log('API Exception: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    error_log('Stack trace: ' . $e->getTraceAsString());
+
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(500);
+    echo json_encode([
+        'status' => 'error',
+        'message' => 'Internal server error',
+        'debug' => [
+            'error' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine()
+        ]
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+});
+
+// Clear any output buffer and start fresh
+if (ob_get_level()) {
+    ob_end_clean();
+}
+ob_start();
+
+// Enable CORS - allow both origins by checking the request origin
+$allowedOrigins = [
+    'https://ntl-mobile.rouzbehsayadifar.com',
+    'https://ntl.rouzbehsayadifar.com',
+    'http://api-pq.rouzbehsayadifar.com',
+    'https://api-pq.rouzbehsayadifar.com'
+];
+
+$origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+if (in_array($origin, $allowedOrigins)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+} else {
+    // Default fallback
+    header('Access-Control-Allow-Origin: *');
+}
+
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 header('Access-Control-Allow-Credentials: true');
@@ -92,30 +140,7 @@ if (!$route_found) {
                 }
             }
 
-            // Check if the route requires authentication
-            $public_endpoints = ['login', 'register', 'health', 'password-notification/request'];
-            $is_public = false;
-            foreach ($public_endpoints as $endpoint) {
-                if (strpos($pattern, $endpoint) === 0) {
-                    $is_public = true;
-                    break;
-                }
-            }
-
-            if (!$is_public) {
-                // Verify authentication before executing
-                $token = get_bearer_token();
-                $user = verify_token($token);
-
-                if (!$user) {
-                    header('HTTP/1.1 401 Unauthorized');
-                    echo json_encode([
-                        'status' => 'error',
-                        'message' => 'Unauthorized. Invalid or expired token.'
-                    ]);
-                    exit;
-                }
-            }
+            // All quiz endpoints are public - no authentication required for this Quiz API
 
             // Execute the handler
             if (is_callable($handler)) {

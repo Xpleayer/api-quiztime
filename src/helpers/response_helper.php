@@ -11,8 +11,14 @@
  * @return void
  */
 function send_response($data, $status = 200) {
+    // Clean any output buffers to ensure pure JSON response (no BOM, no whitespace)
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+
+    header('Content-Type: application/json; charset=utf-8');
     http_response_code($status);
-    echo json_encode($data);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 

@@ -20,7 +20,7 @@ A RESTful API for managing quizzes, questions, and answers. Designed for quiz ap
 
 ### Base URL
 ```
-Production: https://your-domain.com/api
+Production: https://api-pq.rouzbehsayadifar.com/api
 Development: http://localhost/api
 ```
 
@@ -31,6 +31,7 @@ Development: http://localhost/api
 - ✅ Bulk answer creation
 - ✅ Quiz activation/deactivation
 - ✅ No authentication required (public API)
+- ✅ CORS enabled for cross-origin requests
 
 ---
 
@@ -83,12 +84,19 @@ IsCorrect    TINYINT(1) (Default: 0)
 ## Authentication
 
 ### Current Status
-**No authentication required** - All endpoints are public.
+**No authentication required** - All endpoints are public and open for development.
 
-### Future Implementation
-To enable authentication:
-1. Modify `public/api.php`
-2. Add token verification before route execution
+### Making Requests
+Simply make HTTP requests to the endpoints without any authentication headers:
+```http
+GET /api/quizzes
+Content-Type: application/json
+```
+
+### Future Implementation (Optional)
+To enable authentication later:
+1. Create user/token management system
+2. Modify `public/api.php` to check authentication
 3. Use bearer tokens in Authorization header:
 ```http
 Authorization: Bearer your-token-here

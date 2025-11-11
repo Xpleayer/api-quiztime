@@ -1,0 +1,6 @@
+﻿# Ignore error logs
+*.log
+
+# But keep the directory
+!.gitkeep
+

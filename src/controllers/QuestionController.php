@@ -136,7 +136,11 @@ function createQuestion($data = []) {
  * @return void
  */
 function updateQuestion($params = [], $data = []) {
-    $questionId = $params['id'] ?? null;
+    // Router merges path params and body data into first parameter
+    // So we need to check both $params and $data
+    $allData = array_merge($params, $data);
+
+    $questionId = $allData['id'] ?? null;
 
     if (!$questionId) {
         send_error('Question ID is required', 400);
@@ -157,23 +161,34 @@ function updateQuestion($params = [], $data = []) {
     $updates = [];
     $params_array = ['id' => $questionId];
 
-    if (isset($data['question_text'])) {
+    if (isset($allData['quiz_id'])) {
+        // Validate that the quiz exists
+        $stmt = $pdo->prepare('SELECT QuizId FROM Quizzes WHERE QuizId = :quiz_id');
+        $stmt->execute(['quiz_id' => $allData['quiz_id']]);
+        if (!$stmt->fetch()) {
+            send_validation_error(['quiz_id' => 'Quiz not found']);
+        }
+        $updates[] = 'QuizId = :quiz_id';
+        $params_array['quiz_id'] = (int)$allData['quiz_id'];
+    }
+
+    if (isset($allData['question_text'])) {
         $updates[] = 'QuestionText = :question_text';
-        $params_array['question_text'] = $data['question_text'];
+        $params_array['question_text'] = $allData['question_text'];
     }
 
-    if (isset($data['image_path'])) {
+    if (isset($allData['image_path'])) {
         $updates[] = 'ImagePath = :image_path';
-        $params_array['image_path'] = $data['image_path'];
+        $params_array['image_path'] = $allData['image_path'];
     }
 
-    if (isset($data['order_index'])) {
+    if (isset($allData['order_index'])) {
         $updates[] = 'OrderIndex = :order_index';
-        $params_array['order_index'] = (int)$data['order_index'];
+        $params_array['order_index'] = (int)$allData['order_index'];
     }
 
-    if (isset($data['timer_duration'])) {
-        $timerDuration = (int)$data['timer_duration'];
+    if (isset($allData['timer_duration'])) {
+        $timerDuration = (int)$allData['timer_duration'];
         if ($timerDuration < 10 || $timerDuration > 300) {
             send_validation_error(['timer_duration' => 'Timer duration must be between 10 and 300 seconds']);
         }

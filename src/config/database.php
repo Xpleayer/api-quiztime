@@ -51,6 +51,12 @@ if (!function_exists('getDatabaseConnection')) {
                 ];
 
                 $pdo = new PDO($dsn, $dbUser, $dbPass, $options);
+
+                // Auto-setup: Check and create tables if they don't exist
+                if (file_exists(__DIR__ . '/../helpers/database_helper.php')) {
+                    require_once __DIR__ . '/../helpers/database_helper.php';
+                    ensureTablesExist($pdo);
+                }
             } catch (PDOException $e) {
                 http_response_code(500);
                 $error_message = 'Database connection failed: ' . $e->getMessage();
